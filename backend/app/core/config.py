@@ -18,6 +18,7 @@ class Settings(BaseSettings):
     clerk_jwks_url: str = ""
     clerk_authorized_parties: str = ""
     clerk_secret_key: str = ""
+    cors_allowed_origins: str = "http://localhost:5173"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -34,6 +35,14 @@ class Settings(BaseSettings):
             )
 
         return self
+
+    def cors_origin_list(self) -> list[str]:
+        """Return configured CORS origins as a normalized origin list."""
+        return [
+            origin.strip()
+            for origin in self.cors_allowed_origins.split(",")
+            if origin.strip()
+        ]
 
 
 @lru_cache

@@ -20,6 +20,16 @@ class TaskStatus(str, enum.Enum):
     IN_PROGRESS = "In Progress"
     COMPLETED = "Completed"
 
+    @classmethod
+    def _missing_(cls, value: object) -> "TaskStatus | None":
+        """Accept enum names as well as display values for API compatibility."""
+        if isinstance(value, str):
+            normalized = value.strip().upper().replace(" ", "_").replace("-", "_")
+            for status in cls:
+                if status.name == normalized:
+                    return status
+        return None
+
 
 class Task(Base):
     """Store an ordered task owned through a stage and learning path."""

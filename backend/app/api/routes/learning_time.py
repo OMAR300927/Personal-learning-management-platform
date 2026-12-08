@@ -137,6 +137,14 @@ timezone_router = APIRouter(
 )
 
 
+@timezone_router.get("/me/timezone", response_model=dict[str, str])
+async def read_timezone(
+    user: User = Depends(get_current_user),
+) -> dict[str, str]:
+    """Return the authenticated user's timezone for localized week displays."""
+    return {"timezone": user.timezone}
+
+
 @timezone_router.patch("/me/timezone", response_model=dict[str, str])
 async def change_timezone(
     request: TimezoneUpdate,

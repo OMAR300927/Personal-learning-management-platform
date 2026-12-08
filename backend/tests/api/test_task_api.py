@@ -64,7 +64,7 @@ async def test_task_api_status_completion_and_ownership(
         )
         back_to_progress = await client.patch(
             f"/learning-paths/{path_id}/stages/{stage_id}/tasks/{task_id}/status",
-            json={"status": "In Progress"},
+            json={"status": "IN_PROGRESS"},
         )
         path_detail = await client.get(f"/learning-paths/{path_id}")
 

@@ -25,69 +25,51 @@ async def _snapshot_task_progress(
     session: AsyncSession,
     goal: WeeklyGoal,
     boundary_utc: datetime,
-) -> float:
-    """Reconstruct completed-task count as of the exact week boundary."""
+) -> tuple[float, int]:
+    """Return completed and total task counts as of the week boundary."""
     statement = select(Task).where(Task.user_id == goal.user_id)
     if goal.scope == WeeklyGoalScope.LEARNING_PATH:
         statement = statement.where(Task.learning_path_id == goal.learning_path_id)
 
     tasks = (await session.scalars(statement)).all()
-
-    completed = 0
-    for task in tasks:
-        histories = (
-            await session.scalars(
-                select(TaskStatusHistory)
-                .where(TaskStatusHistory.task_id == task.id)
-                .order_by(TaskStatusHistory.changed_at.desc())
-            )
-        ).all()
-
-        status = task.status
-        for history in histories:
-            if _utc_datetime(history.changed_at) <= boundary_utc:
-                status = history.status
-                break
-
-        if status == TaskStatus.COMPLETED:
-            completed += 1
-
-    history_statement = (
-        select(TaskStatusHistory)
-        .where(
-            TaskStatusHistory.user_id == goal.user_id,
-            TaskStatusHistory.learning_path_id == goal.learning_path_id,
-        )
-        .order_by(TaskStatusHistory.task_id, TaskStatusHistory.changed_at.desc())
-    )
-
-    if goal.scope == WeeklyGoalScope.OVERALL:
-        history_statement = (
-            select(TaskStatusHistory)
-            .where(
-                TaskStatusHistory.user_id == goal.user_id,
-            )
-            .order_by(TaskStatusHistory.task_id, TaskStatusHistory.changed_at.desc())
-        )
-
-    histories = (await session.scalars(history_statement)).all()
     live_task_ids = {task.id for task in tasks}
-    latest_deleted_status: dict[int, TaskStatus] = {}
+    histories = (
+        await session.scalars(
+            select(TaskStatusHistory)
+            .where(TaskStatusHistory.user_id == goal.user_id)
+            .order_by(
+                TaskStatusHistory.task_id,
+                TaskStatusHistory.changed_at.desc(),
+            )
+        )
+    ).all()
+
+    history_task_ids: set[int] = set()
+    status_at_boundary: dict[int, TaskStatus] = {}
     for history in histories:
-        if history.task_id in live_task_ids:
+        if (
+            goal.scope == WeeklyGoalScope.LEARNING_PATH
+            and history.learning_path_id != goal.learning_path_id
+            and history.task_id not in live_task_ids
+        ):
             continue
 
-        if history.task_id in latest_deleted_status:
-            continue
+        history_task_ids.add(history.task_id)
+        if (
+            history.task_id not in status_at_boundary
+            and _utc_datetime(history.changed_at) <= boundary_utc
+        ):
+            status_at_boundary[history.task_id] = history.status
 
-        if _utc_datetime(history.changed_at) <= boundary_utc:
-            latest_deleted_status[history.task_id] = history.status
+    for task in tasks:
+        if task.id not in status_at_boundary and task.id not in history_task_ids:
+            status_at_boundary[task.id] = task.status
 
-    completed += sum(
+    completed = sum(
         status == TaskStatus.COMPLETED
-        for status in latest_deleted_status.values()
+        for status in status_at_boundary.values()
     )
-    return float(completed)
+    return float(completed), len(status_at_boundary)
 
 
 async def _snapshot_learning_hours(
@@ -167,15 +149,23 @@ async def finalize_weekly_goal_snapshots(
                     week_start_utc,
                     week_end_utc,
                 )
+                target = goal.target
 
             else:
-                progress = await _snapshot_task_progress(
+                progress, task_count = await _snapshot_task_progress(
                     session,
                     goal,
                     week_end_utc,
                 )
+                target = (
+                    float(task_count)
+                    if goal.scope == WeeklyGoalScope.LEARNING_PATH
+                    else goal.target
+                )
 
-            percentage = min(progress * 100 / goal.target, 100.0)
+            percentage = (
+                min(progress * 100 / target, 100.0) if target > 0 else 0.0
+            )
             snapshot = GoalSnapshot(
                 goal_id=goal.id,
                 user_id=user.clerk_subject,
@@ -183,7 +173,7 @@ async def finalize_weekly_goal_snapshots(
                 week_start=goal.week_start,
                 goal_type=goal.goal_type,
                 scope=goal.scope,
-                target=goal.target,
+                target=target,
                 progress=progress,
                 progress_percentage=round(percentage, 2),
             )

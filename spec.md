@@ -74,13 +74,13 @@ The MVP aims to:
 
 ### 3.4 Weekly goals
 
-- **FR-26:** Users can create and edit fixed-week goals for learning hours or completed-task counts for the current week only.
+- **FR-26:** Users can create, edit, and delete current-week goals. Learning-hour goals use user-entered targets up to 168 hours per week; overall completed-task goals use user-entered targets; path-specific completed-task goals automatically target the current number of tasks in that path.
 - **FR-27:** A goal can apply to the user's learning overall or to one learning path.
-- **FR-28:** A path-specific task goal counts only tasks in that path.
+- **FR-28:** A path-specific task goal counts completed tasks only in that path, uses the path's current task count as its target, and can be created only when the path contains at least one task.
 - **FR-29:** During the active week, task-goal progress counts tasks currently marked Completed.
 - **FR-30:** When a week ends, its goal progress is frozen and an unfinished goal remains visible as incomplete in history.
 - **FR-31:** Goal progress is capped at 100%.
-- **FR-32:** The Weekly Goals page shows goal progress and total learning hours across all weeks. Users can select other weeks to view goal history, but cannot create or edit goals for past or future weeks.
+- **FR-32:** The Weekly Goals page shows goal progress and total learning hours across all weeks. Users can select other weeks to view goal history, but cannot create, edit, or delete goals for past or future weeks.
 - **FR-38:** For each week, users can have at most one goal of each type and scope (for example, one overall hours goal and one hours goal for each individual path).
 
 ### 3.5 Dashboard and reporting
@@ -99,13 +99,13 @@ The MVP aims to:
 - **BR-4:** Incomplete task counts include tasks marked Not Started or In Progress.
 - **BR-5:** Learning time is recorded at path level and grouped into Saturday–Friday weeks in the user's timezone.
 - **BR-6:** An individual time entry must be greater than zero and at most 24 hours. Multiple entries for the same path and week are allowed.
-- **BR-7:** Weekly goals target a fixed amount of learning hours or a fixed count of completed tasks.
-- **BR-8:** A path-specific task goal counts completed tasks in that path only.
-- **BR-9:** Active-week task-goal progress reflects current task statuses. Once the week ends, its progress is frozen.
+- **BR-7:** Learning-hour goals target a fixed user-entered amount no greater than 168 hours per week. Overall task goals target a fixed user-entered amount. A path-specific task goal targets the current total task count in its path.
+- **BR-8:** A path-specific task goal counts completed tasks in that path only, updates its target when tasks are added or removed, and requires at least one task when created.
+- **BR-9:** Active-week task-goal progress reflects current task statuses and path task counts. Once the week ends, progress and target are frozen.
 - **BR-10:** Goal progress cannot exceed 100%. Unfinished goals remain incomplete in historical views.
 - **BR-11:** Changing a user's timezone recalculates existing week boundaries.
 - **BR-12:** Path and stage deletion are irreversible. A path deletion removes its associated path-specific goals; stage deletion retains those goals and path-level time entries.
-- **BR-13:** Goals can be created or edited only for the current week. Other weeks are available for viewing history only.
+- **BR-13:** Goals can be created, edited, or deleted only for the current week. Other weeks are available for viewing history only.
 - **BR-14:** A week can have at most one goal for each combination of goal type and scope.
 
 ## 5. Non-Functional Requirements
@@ -180,10 +180,10 @@ The MVP aims to:
 
 - **AC-13:** A user can add, edit, and delete path-level learning-time entries. Entries support fractional hours, reject values at or below zero and above 24, and allow multiple entries for the same path and week.
 - **AC-14:** Week grouping uses Saturday–Friday boundaries in the user's timezone. Changing the timezone recalculates existing week boundaries.
-- **AC-15:** A user can create and edit overall or path-specific weekly goals for hours or completed-task counts for the current week only. The system prevents more than one goal for the same type and scope in a week.
-- **AC-16:** A path-specific task goal counts only completed tasks in that path; active-week progress reflects their current statuses.
+- **AC-15:** A user can create, edit, and delete overall or path-specific weekly goals for hours or completed-task counts for the current week only. Learning-hour targets cannot exceed 168 hours per week. Overall task goals use a user-entered target; a path-specific task goal uses that path's current task count. The system prevents more than one goal for the same type and scope in a week.
+- **AC-16:** A path-specific task goal can be created only when its path contains tasks, counts completed tasks only in that path, and updates its target as the path's task count changes during the active week.
 - **AC-17:** Goal progress is capped at 100%. At week end, progress is frozen and unfinished goals remain visible as incomplete in history.
-- **AC-18:** The Weekly Goals page shows goal progress and total learning hours across all weeks. Users can view other weeks' goal history but cannot create or edit goals for those weeks.
+- **AC-18:** The Weekly Goals page shows goal progress and total learning hours across all weeks. Users can view other weeks' goal history but cannot create, edit, or delete goals for those weeks.
 
 ### Dashboard
 

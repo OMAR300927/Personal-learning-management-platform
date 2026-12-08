@@ -48,6 +48,7 @@ async def test_dashboard_api_navigation_and_ownership(
 
     assert current.status_code == 200
     assert current.json()["paths"] == []
+    assert current.json()["all_time_learning_hours"] == 0
     assert navigated.status_code == 200
     assert navigated.json()["week"]["start"] == "2025-12-27"
     assert navigated.json()["month"]["start"] == "2025-12-01"

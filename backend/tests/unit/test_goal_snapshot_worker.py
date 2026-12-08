@@ -120,3 +120,78 @@ async def test_worker_reconstructs_task_status_at_boundary(
     snapshot = await db_session.scalar(select(GoalSnapshot))
     assert snapshot is not None
     assert snapshot.progress == 0
+
+
+async def test_worker_freezes_path_task_target_at_week_boundary(
+    db_session: AsyncSession,
+) -> None:
+    """Exclude tasks created after the boundary from a path goal snapshot."""
+    user = User(clerk_subject="user_a", timezone="UTC")
+    db_session.add(user)
+    await db_session.commit()
+
+    path = await create_learning_path(db_session, "user_a", "Python")
+    stage = await create_stage(db_session, path, "Basics")
+    tasks = [
+        Task(
+            learning_path_id=path.id,
+            stage_id=stage.id,
+            user_id="user_a",
+            title=f"Task {index}",
+            position=index,
+            status=TaskStatus.COMPLETED,
+        )
+        for index in range(3)
+    ]
+    db_session.add_all(tasks)
+    await db_session.flush()
+
+    boundary = datetime(2026, 1, 10, tzinfo=timezone.utc)
+    db_session.add_all(
+        [
+            TaskStatusHistory(
+                task_id=tasks[0].id,
+                user_id="user_a",
+                learning_path_id=path.id,
+                status=TaskStatus.COMPLETED,
+                changed_at=boundary - timedelta(hours=1),
+            ),
+            TaskStatusHistory(
+                task_id=tasks[1].id,
+                user_id="user_a",
+                learning_path_id=path.id,
+                status=TaskStatus.IN_PROGRESS,
+                changed_at=boundary - timedelta(hours=1),
+            ),
+            TaskStatusHistory(
+                task_id=tasks[2].id,
+                user_id="user_a",
+                learning_path_id=path.id,
+                status=TaskStatus.COMPLETED,
+                changed_at=boundary + timedelta(hours=1),
+            ),
+        ]
+    )
+    await db_session.commit()
+
+    goal = await create_weekly_goal(
+        db_session,
+        user,
+        WeeklyGoalType.COMPLETED_TASKS,
+        WeeklyGoalScope.LEARNING_PATH,
+        path.id,
+        3,
+    )
+    goal.week_start = (boundary - timedelta(days=7)).date()
+    await db_session.commit()
+
+    await finalize_weekly_goal_snapshots(
+        db_session,
+        boundary + timedelta(hours=1),
+    )
+    snapshot = await db_session.scalar(select(GoalSnapshot))
+
+    assert snapshot is not None
+    assert snapshot.progress == 1
+    assert snapshot.target == 2
+    assert snapshot.progress_percentage == 50

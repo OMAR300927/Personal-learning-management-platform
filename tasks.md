@@ -205,7 +205,8 @@ Add overall and path-specific hour/task goals, progress calculation, and uniquen
 **Completion Criteria**
 
 - Goals can be created and edited only for the current week.
-- A path-specific task goal counts only completed tasks in that path.
+- Learning-hour goals cannot exceed 168 hours per week.
+- A path-specific task goal targets the current number of tasks in that path and counts only completed tasks there; its target updates as tasks are added or removed.
 - Progress is capped at 100%.
 - At most one goal exists for each week/type/scope combination, enforced by application validation and a database constraint.
 - API and service tests cover goal rules and progress calculations.
@@ -339,11 +340,11 @@ Attach Clerk tokens to API requests and handle expired sessions in the frontend.
 
 ## Phase 4 — Frontend feature flows
 
-- [ ] **Phase complete**
+- [x] **Phase complete**
 
 ### T-023: Implement learning-path management UI
 
-- [ ] **Task complete**
+- [x] **Task complete**
 
 Build path, stage, task, and link pages/forms, including search, filtering, sorting, reordering, empty states, validation, and delete confirmations.
 
@@ -357,7 +358,7 @@ Build path, stage, task, and link pages/forms, including search, filtering, sort
 
 ### T-024: Implement learning-time UI
 
-- [ ] **Task complete**
+- [x] **Task complete**
 
 Build path selection, time-entry management, and selected-week display/navigation.
 
@@ -372,21 +373,22 @@ Build path selection, time-entry management, and selected-week display/navigatio
 
 ### T-025: Implement weekly-goals UI
 
-- [ ] **Task complete**
+- [x] **Task complete**
 
-Build current-week goal creation/editing and historical goal viewing.
+Build current-week goal creation, editing, deletion, and historical goal viewing.
 
 **Depends on:** T-022
 
 **Completion Criteria**
 
 - Users can create or edit goals only for the current week.
+- Users can delete goals only for the current week.
 - Other weeks are view-only and show frozen snapshots.
 - Duplicate-goal validation and progress capped at 100% are reflected in the UI.
 
 ### T-026: Implement Dashboard UI
 
-- [ ] **Task complete**
+- [x] **Task complete**
 
 Build Dashboard metrics, charts, current-week default, and period navigation.
 

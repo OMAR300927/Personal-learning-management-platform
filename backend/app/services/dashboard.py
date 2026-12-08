@@ -1,6 +1,6 @@
 from datetime import date, datetime, timedelta, timezone
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.lib.week import validate_timezone
@@ -15,6 +15,7 @@ from app.schemas.dashboard import (
     DashboardGoalData,
     DashboardPathData,
 )
+from app.services.weekly_goals import calculate_goal_progress
 
 
 def _parse_week(value: str | None, user: User) -> date:
@@ -137,6 +138,11 @@ async def get_dashboard(
         month_start,
         month_end,
     )
+    all_time_hours = await session.scalar(
+        select(func.coalesce(func.sum(LearningTimeEntry.hours), 0.0)).where(
+            LearningTimeEntry.user_id == user.clerk_subject
+        )
+    )
 
     paths = (
         await session.scalars(
@@ -214,18 +220,21 @@ async def get_dashboard(
 
             if snapshot is not None:
                 progress = snapshot.progress
+                target = snapshot.target
                 percentage = snapshot.progress_percentage
 
             else:
                 progress = 0.0
+                target = goal.target
                 percentage = 0.0
 
             goal_responses.append(
                 {
                     "id": goal.id,
+                    "learning_path_id": goal.learning_path_id,
                     "goal_type": goal.goal_type.value,
                     "scope": goal.scope.value,
-                    "target": goal.target,
+                    "target": target,
                     "progress": progress,
                     "progress_percentage": percentage,
                 }
@@ -233,57 +242,20 @@ async def get_dashboard(
             
     else:
         for goal in goals:
-            if goal.goal_type.value == "learning_hours":
-                entries = (
-                    await session.scalars(
-                        select(LearningTimeEntry).where(
-                            LearningTimeEntry.user_id == user.clerk_subject
-                        )
-                    )
-                ).all()
-                progress = 0.0
-
-                for entry in entries:
-                    if entry.occurred_at.tzinfo is None:
-                        entry_at = entry.occurred_at.replace(tzinfo=timezone.utc)
-
-                    else:
-                        entry_at = entry.occurred_at
-
-                    entry_utc = entry_at.astimezone(timezone.utc)
-                    if week_start <= entry_utc.astimezone(zone) < week_end and (
-                        goal.scope.value == "overall"
-                        or entry.learning_path_id == goal.learning_path_id
-                    ):
-                        progress += entry.hours
-
-            else:
-                tasks_for_goal = (
-                    await session.scalars(
-                        select(Task).where(Task.user_id == user.clerk_subject)
-                    )
-                ).all()
-
-                if goal.scope.value == "learning_path":
-                    tasks_for_goal = [
-                        task
-                        for task in tasks_for_goal
-                        if task.learning_path_id == goal.learning_path_id
-                    ]
-
-                progress = float(
-                    sum(task.status == TaskStatus.COMPLETED for task in tasks_for_goal)
-                )
-
-            percentage = min(progress * 100 / goal.target, 100.0)
+            progress, target, percentage = await calculate_goal_progress(
+                session,
+                user,
+                goal,
+            )
             goal_responses.append(
                 {
                     "id": goal.id,
+                    "learning_path_id": goal.learning_path_id,
                     "goal_type": goal.goal_type.value,
                     "scope": goal.scope.value,
-                    "target": goal.target,
+                    "target": target,
                     "progress": progress,
-                    "progress_percentage": round(percentage, 2),
+                    "progress_percentage": percentage,
                 }
             )
 
@@ -298,6 +270,7 @@ async def get_dashboard(
             "end": (month_end.date() - timedelta(days=1)).isoformat(),
             "total_learning_hours": monthly_hours,
         },
+        "all_time_learning_hours": float(all_time_hours or 0),
         "paths": path_responses,
         "completed_tasks": completed_tasks,
         "incomplete_tasks": incomplete_tasks,

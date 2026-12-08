@@ -23,6 +23,7 @@ class DashboardGoalData(TypedDict):
     """Represent one goal's progress data."""
 
     id: int
+    learning_path_id: int | None
     goal_type: str
     scope: str
     target: float
@@ -35,6 +36,7 @@ class DashboardData(TypedDict):
 
     week: DashboardPeriodData
     month: DashboardPeriodData
+    all_time_learning_hours: float
     paths: list[DashboardPathData]
     completed_tasks: int
     incomplete_tasks: int
@@ -53,6 +55,7 @@ class DashboardGoalResponse(BaseModel):
     """Describe goal progress shown on the dashboard."""
 
     id: int
+    learning_path_id: int | None
     goal_type: str
     scope: str
     target: float
@@ -73,6 +76,7 @@ class DashboardResponse(BaseModel):
 
     week: DashboardPeriodResponse
     month: DashboardPeriodResponse
+    all_time_learning_hours: float
     paths: list[DashboardPathResponse]
     completed_tasks: int
     incomplete_tasks: int

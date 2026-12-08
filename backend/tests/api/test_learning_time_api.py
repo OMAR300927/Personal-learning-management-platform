@@ -79,6 +79,7 @@ async def test_learning_time_api_ownership_and_validation(
         )
 
         app.dependency_overrides[get_current_user] = override_user_a
+        timezone_read = await client.get("/users/me/timezone")
         timezone_response = await client.patch(
             "/users/me/timezone",
             json={"timezone": "Europe/London"},
@@ -88,4 +89,5 @@ async def test_learning_time_api_ownership_and_validation(
     assert entry.json()["hours"] == 1.25
     assert invalid.status_code == 422
     assert denied.status_code == 404
+    assert timezone_read.json() == {"timezone": "UTC"}
     assert timezone_response.status_code == 200
