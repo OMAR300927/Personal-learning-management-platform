@@ -1,0 +1,70 @@
+name: Scheduled backend worker
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scheduled-backend-worker
+  cancel-in-progress: false
+
+jobs:
+  run-worker:
+    name: Finalize snapshots and retry deletions
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DELETION_LEDGER_DATABASE_URL: ${{ secrets.DELETION_LEDGER_DATABASE_URL }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_SECRET_KEY }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Verify required production secrets
+        shell: bash
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Configure DATABASE_URL in the production GitHub environment."
+            exit 1
+          fi
+          if [ -z "$DELETION_LEDGER_DATABASE_URL" ]; then
+            echo "::error::Configure DELETION_LEDGER_DATABASE_URL in the production GitHub environment."
+            exit 1
+          fi
+          if [ -z "$CLERK_SECRET_KEY" ]; then
+            echo "::error::Configure CLERK_SECRET_KEY in the production GitHub environment."
+            exit 1
+          fi
+
+      - name: Install locked backend dependencies
+        run: uv sync --locked --no-dev
+
+      - name: Run scheduled worker
+        shell: bash
+        run: |
+          set -o pipefail
+          uv run --no-sync python -m app.worker.worker 2>&1 | tee worker.log
+          if grep -Fq "account_deletion_clerk_retry_required" worker.log; then
+            echo "::error::One or more Clerk account deletions need another retry."
+            exit 1
+          fi

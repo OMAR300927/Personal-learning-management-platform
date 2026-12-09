@@ -36,6 +36,26 @@ class Settings(BaseSettings):
 
         return self
 
+    @model_validator(mode="after")
+    def normalize_async_postgresql_urls(self) -> "Settings":
+        """Convert standard PostgreSQL URLs to SQLAlchemy asyncpg URLs."""
+        for field_name in ("database_url", "deletion_ledger_database_url"):
+            value = getattr(self, field_name)
+
+            if value.startswith("postgres://"):
+                value = f"postgresql+asyncpg://{value[len('postgres://'):]}"
+                
+            elif value.startswith("postgresql://"):
+                value = f"postgresql+asyncpg://{value[len('postgresql://'):]}"
+            setattr(self, field_name, value)
+
+        if self.database_url == self.deletion_ledger_database_url:
+            raise ValueError(
+                "The deletion ledger database must differ from the application database"
+            )
+
+        return self
+
     def cors_origin_list(self) -> list[str]:
         """Return configured CORS origins as a normalized origin list."""
         return [

@@ -11,6 +11,9 @@ const navigation = [
 export function AppLayout() {
   return (
     <div className="min-h-screen bg-[#101211] text-slate-100 md:grid md:grid-cols-[248px_minmax(0,1fr)]">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
       <aside className="border-b border-white/10 bg-[#171a18] px-4 py-4 text-slate-100 md:flex md:min-h-screen md:flex-col md:border-b-0 md:border-r md:px-5 md:py-6">
         <div className="flex items-center gap-3">
           <div
@@ -50,7 +53,11 @@ export function AppLayout() {
           Small, steady steps add up to meaningful progress.
         </p>
       </aside>
-      <main className="min-w-0 bg-[#101211] p-4 sm:p-6 lg:p-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="min-w-0 bg-[#101211] p-4 sm:p-6 lg:p-8"
+      >
         <Outlet />
       </main>
     </div>

@@ -1,5 +1,32 @@
 # React + TypeScript + Vite
 
+## End-to-end tests
+
+The routine Playwright suite uses a mock Clerk session and mocked API responses:
+
+```bash
+npm run test:e2e
+```
+
+The real Clerk integration should be smoke-tested separately in a controlled
+environment with `VITE_CLERK_PUBLISHABLE_KEY` and `VITE_API_BASE_URL` configured.
+
+## Accessibility and responsive validation
+
+Run the Playwright suite at desktop and mobile viewport sizes:
+
+```bash
+npm run test:e2e
+npm run lint
+npm test
+npm run build
+```
+
+The Playwright suite covers protected-route login recovery, keyboard skip
+navigation, mobile and desktop overflow, and the core learning-path/goal flow.
+Production Core Web Vitals and API p95 measurements require representative
+production-like infrastructure and cannot be certified by the local mock suite.
+
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
 
 Currently, two official plugins are available:

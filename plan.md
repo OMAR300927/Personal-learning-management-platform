@@ -162,6 +162,7 @@ Use one lightweight scheduled worker for weekly goal snapshot finalization and r
 - Store snapshots atomically and enforce uniqueness so reruns are safe.
 - Retry transient failures and surface persistent failures through monitoring/alerts.
 - Schedule the worker frequently enough for account-deletion retries; set and monitor its production cadence as part of T-031.
+- Production scheduling uses GitHub Actions every 15 minutes, with manual dispatch available; database and Clerk credentials are supplied through the protected `production` GitHub environment.
 - Do not add a queue or separate job platform unless later operational needs require one.
 
 ## 9. External Integrations

@@ -9,6 +9,8 @@ import {
 
 const hookState = vi.hoisted(() => ({
   createPathError: null as Error | null,
+  emptyPaths: false,
+  changeTaskStatus: vi.fn(),
 }))
 
 /** Creates a no-op mutation shape for learning workspace component tests. */
@@ -24,41 +26,45 @@ function createMutation(error: Error | null = null) {
 function createWorkspace() {
   return {
     pathsQuery: {
-      data: [
-        { id: 1, title: 'JavaScript Basics', position: 0 },
-        { id: 2, title: 'Python Data', position: 1 },
-      ],
+      data: hookState.emptyPaths
+        ? []
+        : [
+            { id: 1, title: 'JavaScript Basics', position: 0 },
+            { id: 2, title: 'Python Data', position: 1 },
+          ],
       isLoading: false,
       isError: false,
     },
     workspaceQuery: {
-      data: {
-        id: 1,
-        title: 'JavaScript Basics',
-        position: 0,
-        completion_percentage: 50,
-        pathLinks: [],
-        stages: [
-          {
-            id: 10,
-            learning_path_id: 1,
-            title: 'Foundations',
+      data: hookState.emptyPaths
+        ? null
+        : {
+            id: 1,
+            title: 'JavaScript Basics',
             position: 0,
-            links: [],
-            tasks: [
+            completion_percentage: 50,
+            pathLinks: [],
+            stages: [
               {
-                id: 100,
+                id: 10,
                 learning_path_id: 1,
-                stage_id: 10,
-                title: 'Variables',
+                title: 'Foundations',
                 position: 0,
-                status: 'In Progress',
                 links: [],
+                tasks: [
+                  {
+                    id: 100,
+                    learning_path_id: 1,
+                    stage_id: 10,
+                    title: 'Variables',
+                    position: 0,
+                    status: 'In Progress',
+                    links: [],
+                  },
+                ],
               },
             ],
           },
-        ],
-      },
       isLoading: false,
       isError: false,
     },
@@ -73,7 +79,11 @@ function createWorkspace() {
     deleteStage: createMutation(),
     createTask: createMutation(),
     editTask: createMutation(),
-    changeTaskStatus: createMutation(),
+    changeTaskStatus: {
+      error: null,
+      isPending: false,
+      mutate: hookState.changeTaskStatus,
+    },
     reorderTask: createMutation(),
     deleteTask: createMutation(),
     createLink: createMutation(),
@@ -89,6 +99,8 @@ vi.mock('../hooks/useLearningPaths', () => ({
 describe('LearningPathsPage', () => {
   beforeEach(() => {
     hookState.createPathError = null
+    hookState.emptyPaths = false
+    hookState.changeTaskStatus.mockReset()
   })
 
   it('renders the path workspace and opens the create-path dialog', async () => {
@@ -169,6 +181,32 @@ describe('LearningPathsPage', () => {
     expect(
       screen.getByRole('alert'),
     ).toHaveTextContent('A learning path with this title already exists')
+  })
+
+  it('changes a task status from the task controls', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<LearningPathsPage />)
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Status for Variables' }),
+      'Completed',
+    )
+
+    expect(hookState.changeTaskStatus).toHaveBeenCalledWith({
+      pathId: 1,
+      stageId: 10,
+      taskId: 100,
+      status: 'Completed',
+    })
+  })
+
+  it('shows an empty-state prompt when no learning paths exist', () => {
+    hookState.emptyPaths = true
+    renderWithProviders(<LearningPathsPage />)
+
+    expect(
+      screen.getByText('Create your first learning path.'),
+    ).toBeInTheDocument()
   })
 
   it('selects the second path after deleting the first path', () => {

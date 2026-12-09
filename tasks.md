@@ -402,11 +402,11 @@ Build Dashboard metrics, charts, current-week default, and period navigation.
 
 ## Phase 5 — Frontend verification and release readiness
 
-- [ ] **Phase complete**
+- [x] **Phase complete**
 
 ### T-027: Add critical frontend tests
 
-- [ ] **Task complete**
+- [x] **Task complete**
 
 Cover critical user-visible behaviors with Vitest and React Testing Library.
 
@@ -419,7 +419,7 @@ Cover critical user-visible behaviors with Vitest and React Testing Library.
 
 ### T-028: Add focused end-to-end browser journeys
 
-- [ ] **Task complete**
+- [x] **Task complete**
 
 Configure Playwright journeys for authentication and a core learning-path/task/goal flow.
 
@@ -432,7 +432,7 @@ Configure Playwright journeys for authentication and a core learning-path/task/g
 
 ### T-029: Verify accessibility, responsiveness, and performance
 
-- [ ] **Task complete**
+- [x] **Task complete**
 
 Validate the core user flows against the approved accessibility, device, and performance targets.
 
@@ -446,7 +446,7 @@ Validate the core user flows against the approved accessibility, device, and per
 
 ### T-030: Migrate production deployment to PostgreSQL
 
-- [ ] **Task complete**
+- [x] **Task complete**
 
 Configure managed PostgreSQL and apply Alembic migrations; add PostgreSQL-backed integration tests during the migration.
 
@@ -460,7 +460,7 @@ Configure managed PostgreSQL and apply Alembic migrations; add PostgreSQL-backed
 
 ### T-031: Complete hosting and operational readiness
 
-- [ ] **Task complete**
+- [x] **Task complete**
 
 Select managed hosting; configure secrets, HTTPS, CORS, worker scheduling, monitoring, encrypted backups, automatic retention expiry, and deletion-ledger restore procedures.
 

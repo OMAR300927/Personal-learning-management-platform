@@ -4,6 +4,9 @@ import { Outlet } from 'react-router-dom'
 export function AuthLayout() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#101613] text-slate-100">
+      <a className="skip-link" href="#auth-content">
+        Skip to sign-in content
+      </a>
       <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-5 py-5 sm:px-8 lg:px-12">
         <header className="flex items-center gap-3">
           <span
@@ -52,7 +55,11 @@ export function AuthLayout() {
             </div>
           </section>
 
-          <section className="mx-auto w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-2xl shadow-black/20 backdrop-blur sm:p-9">
+          <section
+            id="auth-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-md rounded-3xl border border-white/10 bg-white/[0.04] p-6 shadow-2xl shadow-black/20 backdrop-blur sm:p-9"
+          >
             <Outlet />
           </section>
         </div>
