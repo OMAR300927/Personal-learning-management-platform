@@ -13,7 +13,7 @@ def test_openapi_documents_authentication_and_common_errors() -> None:
             if method not in {"get", "post", "patch", "put", "delete"}:
                 continue
             
-            if path == "/api/v1/health":
+            if path in {"/api/v1/health", "/health/db"}:
                 assert "security" not in operation
                 continue
 

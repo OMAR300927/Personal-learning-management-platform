@@ -3,13 +3,16 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.router import router
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.db.deletion_ledger import DeletionLedgerSessionFactory
-from app.db.session import SessionFactory
+from app.db.session import SessionFactory, engine
 from app.services.account_deletion import replay_deletion_ledger
 
 
@@ -43,3 +46,28 @@ app.add_middleware(
 )
 register_error_handlers(app)
 app.include_router(router, prefix=settings.api_prefix)
+
+
+@app.get(
+    "/health/db",
+    tags=["health"],
+    response_model=dict[str, str],
+    responses={
+        503: {
+            "model": dict[str, str],
+            "description": "Database connection failed",
+        }
+    },
+)
+async def database_health_check() -> dict[str, str] | JSONResponse:
+    """Verify application database connectivity without requiring authentication."""
+    try:
+        async with engine.connect() as connection:
+            await connection.execute(text("SELECT 1"))
+    except SQLAlchemyError:
+        return JSONResponse(
+            status_code=503,
+            content={"database": "disconnected"},
+        )
+
+    return {"database": "connected"}
