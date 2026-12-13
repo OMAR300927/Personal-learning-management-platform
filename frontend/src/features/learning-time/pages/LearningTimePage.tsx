@@ -28,7 +28,33 @@ interface EntryEditorProps {
   onSave: (draft: LearningTimeDraft) => void
 }
 
-/** Provides validated hour and local date-time fields for a time entry. */
+/** Splits a decimal-hour value into whole hours and minutes for editing. */
+function splitHoursAndMinutes(hours: number): { hours: number; minutes: number } {
+  const totalMinutes = Math.round(hours * 60)
+  return {
+    hours: Math.floor(totalMinutes / 60),
+    minutes: totalMinutes % 60,
+  }
+}
+
+/** Formats decimal hours as concise hour-and-minute text. */
+function formatDuration(hours: number): string {
+  const totalMinutes = Math.round(hours * 60)
+  const wholeHours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+
+  if (wholeHours === 0) {
+    return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
+  }
+
+  if (minutes === 0) {
+    return `${wholeHours} ${wholeHours === 1 ? 'hour' : 'hours'}`
+  }
+
+  return `${wholeHours} ${wholeHours === 1 ? 'hour' : 'hours'} ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`
+}
+
+/** Provides validated hour, minute, and local date-time fields for a time entry. */
 function EntryEditor({
   weekStart,
   timeZone,
@@ -38,7 +64,13 @@ function EntryEditor({
   onClose,
   onSave,
 }: EntryEditorProps) {
-  const [hours, setHours] = useState(() => (entry ? String(entry.hours) : ''))
+  const initialDuration = entry ? splitHoursAndMinutes(entry.hours) : null
+  const [hours, setHours] = useState(() =>
+    initialDuration ? String(initialDuration.hours) : '',
+  )
+  const [minutes, setMinutes] = useState(() =>
+    initialDuration ? String(initialDuration.minutes) : '',
+  )
   const [occurredAt, setOccurredAt] = useState(() =>
     entry
       ? formatDateTimeInput(parseApiDate(entry.occurred_at), timeZone)
@@ -52,9 +84,38 @@ function EntryEditor({
     event.preventDefault()
     setValidationError(null)
     const numericHours = Number(hours)
+    const numericMinutes = Number(minutes)
 
-    if (!Number.isFinite(numericHours) || numericHours <= 0 || numericHours > 24) {
-      setValidationError('Enter an amount greater than 0 and no more than 24 hours.')
+    if (
+      !Number.isInteger(numericHours) ||
+      numericHours < 0 ||
+      numericHours > 24
+    ) {
+      setValidationError('Enter whole hours from 0 to 24.')
+      return
+    }
+    if (
+      !Number.isInteger(numericMinutes) ||
+      numericMinutes < 0 ||
+      numericMinutes > 59
+    ) {
+      setValidationError('Enter minutes from 0 to 59.')
+      return
+    }
+
+    if (numericHours === 24 && numericMinutes > 0) {
+      setValidationError('A time entry cannot exceed 24 hours.')
+      return
+    }
+
+    const decimalHours = numericHours + numericMinutes / 60
+    if (decimalHours <= 0) {
+      setValidationError('Enter at least 1 minute of learning time.')
+      return
+    }
+    
+    if (decimalHours > 24) {
+      setValidationError('Enter an amount no more than 24 hours.')
       return
     }
 
@@ -70,7 +131,7 @@ function EntryEditor({
       }
 
       onSave({
-        hours: numericHours,
+        hours: decimalHours,
         occurred_at: occurredAtDate.toISOString(),
       })
     } catch (caught) {
@@ -95,25 +156,44 @@ function EntryEditor({
           {entry ? 'Edit learning time' : 'Add learning time'}
         </h2>
         <form noValidate onSubmit={submit} className="mt-5 space-y-4">
-          <label className="block">
-            <span className="text-sm font-medium text-slate-300">
-              Hours learned
-            </span>
-            <input
-              autoFocus
-              required
-              type="number"
-              min="0.01"
-              max="24"
-              step="any"
-              value={hours}
-              onChange={(event) => setHours(event.target.value)}
-              className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-white outline-none focus:border-lime-300 focus:ring-2 focus:ring-lime-300/20"
-            />
-            <span className="mt-1 block text-xs text-slate-500">
-              Enter a value greater than 0 and up to 24 hours.
-            </span>
-          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="text-sm font-medium text-slate-300">
+                Hours learned
+              </span>
+              <input
+                autoFocus
+                required
+                type="number"
+                inputMode="numeric"
+                min="0"
+                max="24"
+                step="1"
+                value={hours}
+                onChange={(event) => setHours(event.target.value)}
+                className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-white outline-none focus:border-lime-300 focus:ring-2 focus:ring-lime-300/20"
+              />
+            </label>
+            <label className="block">
+              <span className="text-sm font-medium text-slate-300">
+                Minutes learned
+              </span>
+              <input
+                required
+                type="number"
+                inputMode="numeric"
+                min="0"
+                max="59"
+                step="1"
+                value={minutes}
+                onChange={(event) => setMinutes(event.target.value)}
+                className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/20 px-3 text-white outline-none focus:border-lime-300 focus:ring-2 focus:ring-lime-300/20"
+              />
+            </label>
+          </div>
+          <p className="text-xs text-slate-500">
+            Enter 0–24 hours and 0–59 minutes. A total of at least 1 minute is required.
+          </p>
           <label className="block">
             <span className="text-sm font-medium text-slate-300">
               Date and time ({timeZone})
@@ -423,10 +503,7 @@ export function LearningTimePage() {
                   {selectedPath?.title ?? 'Learning path'} entries
                 </h2>
                 <p className="mt-1 text-sm text-slate-400">
-                  {totalHours.toLocaleString(undefined, {
-                    maximumFractionDigits: 2,
-                  })}{' '}
-                  hours this week
+                  {formatDuration(totalHours)} this week
                 </p>
               </div>
               {!isCurrentWeek && (
@@ -482,10 +559,7 @@ export function LearningTimePage() {
                     >
                       <div>
                         <p className="font-medium text-white">
-                          {entry.hours.toLocaleString(undefined, {
-                            maximumFractionDigits: 2,
-                          })}{' '}
-                          {entry.hours === 1 ? 'hour' : 'hours'}
+                          {formatDuration(entry.hours)}
                         </p>
                         <p className="mt-1 text-sm text-slate-400">
                           {formatEntryDate(entry.occurred_at)}

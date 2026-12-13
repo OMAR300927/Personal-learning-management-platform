@@ -100,16 +100,17 @@ describe('LearningTimePage', () => {
     expect(
       screen.getByRole('combobox', { name: 'Learning path' }),
     ).toHaveValue('7')
-    expect(screen.getByText('1.5 hours this week')).toBeInTheDocument()
-    expect(screen.getByText('1.5 hours')).toBeInTheDocument()
+    expect(screen.getByText('1 hour 30 minutes this week')).toBeInTheDocument()
+    expect(screen.getByText('1 hour 30 minutes')).toBeInTheDocument()
   })
 
-  it('validates and submits a new fractional-hour entry', async () => {
+  it('submits a new entry using hours and minutes', async () => {
     const user = userEvent.setup()
     renderWithProviders(<LearningTimePage />)
 
     await user.click(screen.getByRole('button', { name: 'Add time entry' }))
-    await user.type(screen.getByLabelText(/^Hours learned/), '2.25')
+    await user.type(screen.getByLabelText(/^Hours learned/), '2')
+    await user.type(screen.getByLabelText(/^Minutes learned/), '15')
     await user.click(screen.getByRole('button', { name: 'Save entry' }))
 
     expect(mockState.create).toHaveBeenCalledWith(
@@ -130,7 +131,7 @@ describe('LearningTimePage', () => {
     await user.click(screen.getByRole('button', { name: 'Save entry' }))
 
     expect(screen.getByRole('alert')).toHaveTextContent(
-      'Enter an amount greater than 0 and no more than 24 hours.',
+      'Enter whole hours from 0 to 24.',
     )
     expect(mockState.create).not.toHaveBeenCalled()
   })
@@ -142,8 +143,10 @@ describe('LearningTimePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Edit' }))
     const hoursInput = screen.getByLabelText(/^Hours learned/)
+    const minutesInput = screen.getByLabelText(/^Minutes learned/)
     await user.clear(hoursInput)
     await user.type(hoursInput, '3')
+    await user.clear(minutesInput)
     await user.click(screen.getByRole('button', { name: 'Save entry' }))
     expect(mockState.update).toHaveBeenCalledWith(
       expect.objectContaining({
