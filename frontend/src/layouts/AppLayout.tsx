@@ -1,4 +1,8 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { useClerk } from '@clerk/react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { clearAuthenticatedSession } from '../auth/session-expiry'
 
 const navigation = [
   { to: '/', label: 'Dashboard' },
@@ -9,6 +13,39 @@ const navigation = [
 
 /** Renders the authenticated app shell and primary feature navigation. */
 export function AppLayout() {
+  const clerk = useClerk()
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const [isSigningOut, setIsSigningOut] = useState(false)
+  const [signOutError, setSignOutError] = useState<string | null>(null)
+
+  /** Signs the user out, clears local session state, and returns to login. */
+  async function handleSignOut() {
+    if (isSigningOut) {
+      return
+    }
+
+    setIsSigningOut(true)
+    setSignOutError(null)
+
+    try {
+      await clerk.signOut()
+      queryClient.clear()
+      clearAuthenticatedSession()
+      navigate('/login', { replace: true })
+
+    } catch (error: unknown) {
+      setSignOutError(
+        error instanceof Error
+          ? error.message
+          : 'Could not sign out. Please try again.',
+      )
+      
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#101211] text-slate-100 md:grid md:grid-cols-[248px_minmax(0,1fr)]">
       <a className="skip-link" href="#main-content">
@@ -49,6 +86,24 @@ export function AppLayout() {
             </NavLink>
           ))}
         </nav>
+        {signOutError && (
+          <p
+            role="alert"
+            className="mt-4 rounded-xl border border-rose-400/20 bg-rose-400/[0.04] p-3 text-sm text-rose-200"
+          >
+            {signOutError}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            void handleSignOut()
+          }}
+          disabled={isSigningOut}
+          className="mt-4 min-h-11 rounded-xl border border-white/10 px-3.5 py-2.5 text-sm font-medium text-slate-300 hover:bg-white/6 hover:text-white disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+        >
+          {isSigningOut ? 'Signing out...' : 'Sign out'}
+        </button>
         <p className="mt-auto hidden rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-xs leading-5 text-slate-400 md:block">
           Small, steady steps add up to meaningful progress.
         </p>

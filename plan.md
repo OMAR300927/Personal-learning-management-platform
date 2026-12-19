@@ -32,7 +32,7 @@ The frontend, API, and worker may be deployed as separate processes, but they re
 | Frontend styling | Tailwind CSS | Required by the product specification and supports responsive UI development. |
 | Frontend routing | React Router | Provides client-side routing for the application pages and protected navigation. |
 | Frontend API state | TanStack Query | Provides a consistent approach to request lifecycle, caching, loading/error states, and mutations. |
-| Charts and icons | Recharts and Lucide React | Required by the product specification for data visualization and icons. |
+| Charts and icons | Accessible HTML/CSS indicators and symbols | Keeps the UI lightweight while supporting progress visualization and clear navigation. |
 | Backend framework | FastAPI with Pydantic | FastAPI is required and provides typed API validation and generated OpenAPI documentation. |
 | Data access and migrations | SQLAlchemy 2 and Alembic | SQLAlchemy handles relational persistence; Alembic tracks and applies schema changes. |
 | Database | SQLite initially; PostgreSQL for production | Follows the specified development and production database choices. |

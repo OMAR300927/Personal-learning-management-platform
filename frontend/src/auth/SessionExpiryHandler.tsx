@@ -1,4 +1,5 @@
 import { useClerk } from '@clerk/react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { clearAuthenticatedSession, SESSION_EXPIRED_EVENT } from './session-expiry'
@@ -13,6 +14,7 @@ function errorMessage(error: unknown) {
 /** Signs out on expiry events and returns the user to the login page. */
 export function SessionExpiryHandler() {
   const { signOut } = useClerk()
+  const queryClient = useQueryClient()
   const location = useLocation()
   const navigate = useNavigate()
   const isHandlingExpiry = useRef(false)
@@ -29,6 +31,7 @@ export function SessionExpiryHandler() {
 
       void signOut()
         .then(() => {
+          queryClient.clear()
           clearAuthenticatedSession()
           navigate('/login', {
             replace: true,
@@ -36,6 +39,7 @@ export function SessionExpiryHandler() {
           })
         })
         .catch((error: unknown) => {
+          queryClient.clear()
           clearAuthenticatedSession()
           navigate('/login', {
             replace: true,
@@ -54,7 +58,14 @@ export function SessionExpiryHandler() {
     window.addEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
     return () =>
       window.removeEventListener(SESSION_EXPIRED_EVENT, handleSessionExpired)
-  }, [location.hash, location.pathname, location.search, navigate, signOut])
+  }, [
+    location.hash,
+    location.pathname,
+    location.search,
+    navigate,
+    queryClient,
+    signOut,
+  ])
 
   return null
 }

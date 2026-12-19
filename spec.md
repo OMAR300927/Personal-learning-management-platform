@@ -143,8 +143,8 @@ The MVP aims to:
 - Development database: SQLite.
 - Production database: PostgreSQL.
 - Styling: Tailwind CSS.
-- Charts: Recharts.
-- Icons: Lucide React.
+- UI charts: Accessible HTML/CSS progress indicators.
+- Icons: Text labels and lightweight symbols.
 - Authentication: Clerk.
 - The MVP is desktop-first, responsive, and English-only.
 
